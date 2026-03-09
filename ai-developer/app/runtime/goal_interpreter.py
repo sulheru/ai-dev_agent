@@ -33,7 +33,6 @@ class GoalInterpreter:
             r"\bnew file\b",
             r"\bscript\b",
             r"\breadme\.md\b",
-            r"\barchivo\b",
         ]
         modify_file_patterns = [
             r"\bmodificar\b",
@@ -75,12 +74,12 @@ class GoalInterpreter:
 
         if self._matches_any(goal, modify_file_patterns):
             return "modify_file"
+        if self._matches_any(goal, validate_patterns):
+            return "validate_artifact"
         if self._matches_any(goal, create_file_patterns):
             return "create_file"
         if self._matches_any(goal, search_patterns):
             return "search_code"
-        if self._matches_any(goal, validate_patterns):
-            return "validate_artifact"
         if self._matches_any(goal, inspect_patterns):
             return "inspect_repo"
 
