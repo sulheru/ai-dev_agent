@@ -1,0 +1,30 @@
+RUN_CREATED = "run_created"
+RUN_STARTED = "run_started"
+RUN_COMPLETED = "run_completed"
+RUN_FAILED = "run_failed"
+
+GOAL_INTERPRETED = "goal_interpreted"
+PLAN_CREATED = "plan_created"
+PLAN_UPDATED = "plan_updated"
+REPLANNING_STARTED = "replanning_started"
+REPLANNING_COMPLETED = "replanning_completed"
+
+STEP_SELECTED = "step_selected"
+STEP_STARTED = "step_started"
+STEP_COMPLETED = "step_completed"
+STEP_FAILED = "step_failed"
+STEP_SKIPPED = "step_skipped"
+
+TOOL_SELECTED = "tool_selected"
+TOOL_CALL_STARTED = "tool_call_started"
+TOOL_CALL_COMPLETED = "tool_call_completed"
+TOOL_CALL_FAILED = "tool_call_failed"
+TOOL_CALL_BLOCKED = "tool_call_blocked"
+TOOL_CALL_TIMEOUT = "tool_call_timeout"
+
+OBSERVATION_RECORDED = "observation_recorded"
+VALIDATION_SUCCESS = "validation_success"
+VALIDATION_FAILURE = "validation_failure"
+
+POLICY_CHECK_PASSED = "policy_check_passed"
+POLICY_CHECK_BLOCKED = "policy_check_blocked"

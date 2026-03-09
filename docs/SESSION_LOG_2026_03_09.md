@@ -1,120 +1,114 @@
-# SESSION LOG
-Fecha: 9 marzo 2026
+# AI-DEVELOPER — SESSION LOG
+Fecha: 2026-03-09
 
-## Contexto
+## Objetivo de la sesión
 
-Inicio del desarrollo del proyecto AI-Developer.
+Evolucionar el runtime del agente desde el primer vertical slice funcional hacia una arquitectura más robusta basada en:
 
-Objetivo de la sesión:
-
-Construir el primer vertical slice ejecutable del sistema.
-
----
+- Goal interpretation
+- Planning
+- Tool selection
+- Observations
+- Validation
 
 ## Trabajo realizado
 
-### Preparación del entorno
+### Arquitectura del runtime
 
-Servidor:
+Se introducen nuevos componentes:
 
-Ubuntu 24.04  
-Python 3.12  
-SQLite  
-FastAPI  
+GoalInterpreter  
+Planner  
+StepSelector  
+ToolSelector  
+PolicyGate  
+ToolExecutor  
+ObservationInterpreter  
+RunEvaluator
 
-Workspace:
+Esto transforma el runtime en un **loop de agente estructurado**.
 
-~/fada/ai-developer
+### Flujo del runtime
 
----
+goal
+→ interpret_goal
+→ plan
+→ select_step
+→ select_tool
+→ policy_check
+→ tool_execution
+→ observation
+→ evaluate
+→ finish / replan
 
-### Implementación del dominio
+### Observability
 
-Se implementaron las entidades principales:
+Se amplía el EventStore para registrar eventos detallados del runtime.
 
-Session  
-Run  
-Step  
-Plan  
-ToolCall  
-Observation  
-Event  
-
----
-
-### Persistencia
-
-Implementación SQLite.
-
-Se desarrollaron repositorios para todas las entidades.
-
-También se creó EventStore.
-
----
-
-### Tools
-
-Se implementaron las tools iniciales:
-
-list_directory  
-write_file  
-read_file  
-search_text  
-exec_shell  
-
----
-
-### Runtime
-
-Se desarrolló RuntimeController.
-
-Responsable de ejecutar el ciclo del agente.
-
----
-
-### Planner
-
-Planner inicial basado en objetivo.
-
----
+Los eventos ahora describen completamente cada run.
 
 ### API
 
-Se implementó FastAPI con endpoints:
+Endpoints verificados:
 
 POST /sessions  
 POST /runs  
-GET /runs/{run_id}  
 GET /runs/{run_id}/events  
+GET /metrics/runs/{run_id}
 
----
+La API permite inspeccionar el comportamiento del agente.
 
-### Validación final
+### Validación del sistema
 
-Se añadió validación de README mediante read_file.
+Se ejecutó una prueba completa mediante API.
 
-Esto convierte el flujo en:
+Goal:
 
-plan → acción → validación.
+Crear README.md en el workspace y validarlo
 
----
+Resultado:
 
-## Resultado
+- planificación correcta
+- ejecución de tools
+- creación de archivo
+- validación satisfactoria
+- run completado
 
-El sistema es capaz de:
+Artefacto generado:
 
-- recibir un objetivo
-- crear sesión
-- ejecutar run
-- ejecutar tools reales
-- validar resultado
-- registrar eventos
-- finalizar con resumen
+runs/api_demo/README.md
 
----
+### Problemas encontrados
 
-## Conclusión
+1.
 
-El primer vertical slice del sistema AI-Developer está completamente funcional.
+Clasificación incorrecta del goal cuando incluía la palabra "workspace".
 
-Esto valida la arquitectura base del proyecto.
+Solución:
+
+Reordenar prioridad en GoalInterpreter.
+
+2.
+
+Inconsistencia entre readme.md y README.md.
+
+Solución:
+
+Normalización del artefacto README.md.
+
+### Resultado final
+
+El agente ejecuta correctamente objetivos simples.
+
+El runtime puede:
+
+- planificar
+- ejecutar tools
+- observar resultados
+- validar artefactos
+- finalizar runs correctamente
+
+Estado del sistema:
+
+V2 runtime funcional.
+

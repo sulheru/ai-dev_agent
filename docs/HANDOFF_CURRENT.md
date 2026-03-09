@@ -1,129 +1,95 @@
-# AI-Developer — HANDOFF CURRENT
+# AI-DEVELOPER — CURRENT HANDOFF
 
-Fecha: 9 marzo 2026
+## Estado del sistema
 
-## Estado actual del sistema
+El sistema dispone de un runtime de agente funcional.
 
-El sistema AI-Developer dispone de un vertical slice completamente funcional.
+El agente puede:
 
-El runtime puede ejecutar un flujo mínimo de agente autónomo sobre un workspace real.
+- interpretar objetivos
+- generar un plan
+- ejecutar herramientas
+- observar resultados
+- validar artefactos
+- finalizar ejecuciones
 
-El sistema incluye:
+El runtime funciona sobre workspace real.
 
-- modelo de dominio completo
-- persistencia SQLite
-- event store
-- ejecución de tools
-- runtime controller
-- planner mínimo
-- API FastAPI
-
----
-
-## Flujo operativo actual
-
-Flujo completo ejecutado:
-
-1. POST /runs
-2. crear session
-3. registrar user_message
-4. crear run
-5. construir contexto
-6. generar plan
-7. ejecutar step list_directory
-8. observar resultado
-9. ejecutar step write_file (si necesario)
-10. ejecutar step read_file para validación
-11. registrar observaciones
-12. cerrar run
-13. registrar eventos finales
-
-Todos los pasos quedan registrados en la tabla `events`.
-
----
-
-## Tools disponibles
-
-Filesystem:
-
-- list_directory
-- write_file
-- read_file
-- search_text
-
-Shell:
-
-- exec_shell (comandos permitidos)
-
----
-
-## Runtime
-
-Componente principal:
-
-RuntimeController
-
-Responsable de:
-
-- orquestación de runs
-- ejecución de tools
-- persistencia
-- generación de eventos
-- validación final
-
----
-
-## API
-
-FastAPI expone:
-
-POST /sessions  
-POST /runs  
-GET /runs/{run_id}  
-GET /runs/{run_id}/events  
-
----
-
-## Persistencia
-
-SQLite:
-
-data/ai_developer.db
-
-Contiene:
-
-- entidades principales
-- tabla events
-
----
-
-## Workspace de ejecución
-
-Los runs operan en:
+Directorio de ejecución:
 
 ~/fada/ai-developer/runs/
 
-Cada ejecución puede usar su propio workspace.
+Eventos almacenados en:
 
----
+data/ai_developer.db
 
-## Estado del vertical slice
+## Arquitectura actual
 
-✔ creación de sesión  
-✔ creación de run  
-✔ planificación mínima  
-✔ ejecución de tools  
-✔ observación  
-✔ validación  
-✔ resumen final  
-✔ registro completo de eventos  
+Componentes principales:
 
----
+RuntimeController
 
-## Evaluación
+GoalInterpreter  
+Planner  
+StepSelector  
+ToolSelector  
+PolicyGate  
+ToolExecutor  
+ObservationInterpreter  
+RunEvaluator
 
-La arquitectura base está validada.
+### Tools disponibles
 
-El sistema ya demuestra el ciclo mínimo de agente autónomo.
+list_directory  
+read_file  
+write_file  
+search_text  
+exec_shell
 
-Se considera **V1-alpha funcional**.
+### API disponible
+
+POST /sessions  
+POST /runs  
+GET /runs/{run_id}/events  
+GET /metrics/runs/{run_id}
+
+## Validación realizada
+
+Se ejecutó un run de prueba mediante API.
+
+Goal:
+
+Crear README.md en el workspace y validarlo
+
+Resultado:
+
+Run completado correctamente.
+
+Archivo generado:
+
+runs/api_demo/README.md
+
+Esto valida el ciclo completo del agente.
+
+## Limitaciones actuales
+
+El planner sigue siendo relativamente simple.
+
+No existe aún:
+
+- planificación multi-archivo compleja
+- razonamiento iterativo profundo
+- aprendizaje de runs anteriores
+
+Tampoco existen todavía:
+
+- tests automáticos
+- métricas agregadas
+- seguridad avanzada para exec_shell
+
+## Estado del proyecto
+
+El sistema se encuentra en:
+
+V2 — Runtime funcional.
+

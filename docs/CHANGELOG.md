@@ -1,146 +1,118 @@
-# AI-Developer — CHANGELOG
+# AI-DEVELOPER — CHANGELOG
 
-## 2026-03-09 — V1 Vertical Slice
+## 2026-03-09
 
-Primera implementación funcional del núcleo del sistema AI-Developer.
+### V1 → V2 Runtime Evolution
 
-### Arquitectura implementada
+Se ha completado la transición desde el primer vertical slice del agente hacia una arquitectura de runtime más estructurada.
 
-Se ha construido el primer vertical slice ejecutable del sistema, demostrando el ciclo completo del agente:
+### Runtime
 
-goal → session → run → plan → step → tool_call → observation → validation → run_completed
+Se introducen nuevos componentes del runtime:
 
-### Componentes implementados
+- GoalInterpreter
+- Planner
+- StepSelector
+- ToolSelector
+- PolicyGate
+- ToolExecutor
+- ObservationInterpreter
+- RunEvaluator
 
-#### Dominio
+El runtime ahora ejecuta un **loop de agente estructurado**.
 
-Entidades principales:
+Flujo operativo:
 
-- Session
-- Run
-- Step
-- Plan
-- ToolCall
-- Observation
-- Event
-- ConversationMessage
+goal
+→ interpret_goal
+→ plan
+→ select_step
+→ select_tool
+→ policy_check
+→ tool_execution
+→ observation
+→ evaluate
+→ finish / replan
 
-Enums principales:
+### Observabilidad
 
-- SessionStatus
-- RunStatus
-- StepStatus
-- ToolCallStatus
-- ObservationType
-- StepType
-- MessageRole
-- MessageType
+Se amplía el sistema de eventos.
 
----
+Eventos añadidos:
 
-#### Persistencia
+- goal_interpreted
+- plan_created
+- step_selected
+- tool_selected
+- policy_check_passed
+- tool_call_started
+- tool_call_completed
+- observation_recorded
+- validation_success
+- run_completed
+- run_failed
 
-Implementación SQLite con repositorios para:
+Esto permite reconstruir completamente el comportamiento del agente.
 
-- SessionRepository
-- RunRepository
-- StepRepository
-- PlanRepository
-- ToolCallRepository
-- ObservationRepository
-- MessageRepository
+### API
 
-Sistema de eventos:
-
-- EventStore
-- tabla `events`
-
-Todos los eventos del runtime quedan registrados.
-
----
-
-#### Tools V1
-
-Implementadas tools reales sobre filesystem:
-
-- list_directory
-- write_file
-- read_file
-- search_text
-- exec_shell
-
-Todas ejecutadas mediante:
-
-ToolExecutor
-
----
-
-#### Runtime
-
-Implementado `RuntimeController` con flujo:
-
-1. crear sesión
-2. registrar mensaje de usuario
-3. crear run
-4. construir contexto
-5. generar plan
-6. ejecutar steps
-7. ejecutar tool calls
-8. registrar observaciones
-9. validar resultado
-10. cerrar run
-
----
-
-#### Planner
-
-Planner inicial simple basado en objetivo.
-
-Plan generado:
-
-1. listar directorio
-2. verificar README
-3. crear README si falta
-4. validar README
-5. registrar observaciones
-6. finalizar run
-
----
-
-#### API
-
-API mínima con FastAPI.
-
-Endpoints disponibles:
+Se verifican endpoints:
 
 POST /sessions  
 POST /runs  
-GET /runs/{run_id}  
 GET /runs/{run_id}/events  
+GET /metrics/runs/{run_id}
 
----
+La API permite inspeccionar ejecuciones completas.
 
-#### Validación final
+### Workspace Execution
 
-El runtime ahora incluye:
+El agente ahora puede:
 
-- verificación de existencia de README
-- creación automática si no existe
-- validación posterior mediante read_file
-- observación de tipo validation_success
+- inspeccionar el workspace
+- decidir rutas
+- crear artefactos
+- validar artefactos
 
----
+Ejemplo validado:
+
+Goal:
+
+Crear README.md en el workspace y validarlo
+
+Resultado:
+
+runs/api_demo/README.md generado correctamente.
+
+### Correcciones realizadas
+
+Se corrigió el clasificador de objetivos:
+
+Problema inicial:
+
+La presencia de "workspace" en el goal provocaba clasificación incorrecta como:
+
+inspect_repo
+
+Solución:
+
+Reordenar prioridad del GoalInterpreter:
+
+modify_file  
+create_file  
+search_code  
+validate_artifact  
+inspect_repo
+
+También se normalizó el artefacto:
+
+README.md
 
 ### Resultado
 
-La V1 demuestra que el agente puede:
+El runtime ahora completa runs correctamente sin replans innecesarios.
 
-- recibir un objetivo
-- preparar el entorno
-- ejecutar herramientas reales
-- observar resultados
-- validar el resultado
-- registrar todo el proceso
-- finalizar con resumen
+Estado actual del sistema:
 
-Esto constituye el **primer vertical slice funcional del sistema AI-Developer**.
+V2 — Runtime funcional con planificación dinámica.
+

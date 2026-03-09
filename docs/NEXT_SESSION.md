@@ -1,102 +1,71 @@
-# AI-Developer — NEXT SESSION
+# AI-DEVELOPER — NEXT SESSION
 
-## Objetivo
+FASE ACTUAL: V2 Runtime funcional  
+FECHA: 2026-03-09
 
-Evolucionar la V1 hacia un agente más general y robusto.
+## Objetivo de la siguiente sesión
 
----
+Estabilizar el runtime mediante tests automáticos y mejorar la observabilidad.
 
-# Prioridades técnicas
+La siguiente sesión se centrará en **consolidación del sistema**, no en nuevas capacidades.
 
-## 1 — Mejorar API
+## Prioridad 1 — Tests
 
-Agregar endpoints:
+Introducir pytest para validar el comportamiento del agente.
 
-GET /sessions/{session_id}
+Tests mínimos necesarios:
 
-GET /sessions/{session_id}/runs
+tests/test_goal_interpreter.py
 
-GET /runs
+tests/test_runtime_orchestrator.py
 
-GET /events
+tests/test_api_runs.py
 
----
+tests/test_api_events.py
 
-## 2 — Robustez del runtime
+tests/test_api_metrics.py
 
-Mejoras:
+Objetivo:
 
-- normalizar payloads JSON de eventos
-- manejo de errores más estructurado
-- logs de ejecución
-- control de timeouts en tools
-- manejo de policy en ToolExecutor
+Congelar el comportamiento actual del runtime.
 
----
+## Prioridad 2 — Observability
 
-## 3 — Planner más avanzado
+Añadir métricas globales:
 
-Reemplazar planner estático por:
+- runs totales
+- runs completados
+- runs fallidos
+- tiempo medio de ejecución
+- número medio de steps
+- número medio de tool calls
 
-planner basado en objetivo.
+Nuevo endpoint sugerido:
 
-Ejemplo:
+GET /metrics/system
 
-Goal:
-"crear un script python que liste archivos"
+## Prioridad 3 — Seguridad
 
-Planner debería producir:
+Endurecer exec_shell.
 
-1. buscar archivos python
-2. leer archivos relevantes
-3. generar script
-4. escribir archivo
-5. ejecutar script
-6. validar salida
+Medidas posibles:
 
----
+- whitelist de comandos
+- sandbox de ejecución
+- timeout obligatorio
+- límites de salida
 
-## 4 — Motor de selección de tools
+## Prioridad 4 — Planner
 
-Introducir componente:
+Mejorar capacidad del planner para objetivos más complejos.
 
-ToolSelector
+Ejemplos:
 
-Responsable de:
+crear múltiples archivos  
+modificar archivos existentes  
+buscar y reemplazar código
 
-- decidir qué tool usar
-- generar payload
-- validar seguridad
+## Objetivo final de la fase
 
----
+Convertir el runtime actual en una base estable para evoluciones futuras del agente.
 
-## 5 — Observability
-
-Agregar:
-
-- endpoint de métricas
-- estadísticas de runs
-- tiempo de ejecución
-- número de steps
-- número de tool calls
-
----
-
-## 6 — Testing
-
-Agregar tests automáticos:
-
-pytest
-
-tests para:
-
-- runtime
-- tools
-- repositories
-- api
-
----
-
-## Objetivo de la próxima iteración
-
-Convertir el runtime actual en un **agente capaz de resolver tareas simples de desarrollo real**.
