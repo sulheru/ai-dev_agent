@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from importlib import import_module
 
 from ai_developer.domain.models import ToolExecutionRequest, ToolExecutionResult
+from ai_developer.tools.shell_safety import ShellPolicyError
 
 
 MODULE_BY_TOOL = {
@@ -29,8 +30,10 @@ class ToolExecutor:
             output = module.run(request.workspace_root, request.input_payload)
             finished_at = _utc_now()
 
+            result_status = output.get("status", "completed")
+
             return ToolExecutionResult(
-                status="completed",
+                status=result_status,
                 tool_name=request.tool_name,
                 started_at=started_at,
                 finished_at=finished_at,
@@ -38,6 +41,20 @@ class ToolExecutor:
                 output_payload=output,
                 error_info=None,
             )
+
+        except ShellPolicyError as exc:
+            finished_at = _utc_now()
+
+            return ToolExecutionResult(
+                status="blocked",
+                tool_name=request.tool_name,
+                started_at=started_at,
+                finished_at=finished_at,
+                duration_ms=int((finished_at - started_at).total_seconds() * 1000),
+                output_payload={},
+                error_info=str(exc),
+            )
+
         except Exception as exc:
             finished_at = _utc_now()
 

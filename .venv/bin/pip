@@ -1,4 +1,4 @@
-#!/home/sulheru/fada/.venv/bin/python3
+#!/home/sulheru/fada/.venv/bin/python
 # -*- coding: utf-8 -*-
 import re
 import sys

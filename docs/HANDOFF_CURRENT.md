@@ -1,95 +1,74 @@
-# AI-DEVELOPER — CURRENT HANDOFF
+PROYECTO: AI-Developer
 
-## Estado del sistema
+FASE ACTUAL
+V2.1 — Runtime Stabilization
 
-El sistema dispone de un runtime de agente funcional.
+SUBFASES
 
-El agente puede:
+V2.1.A — Testing + Observability
+STATUS: completada
 
-- interpretar objetivos
-- generar un plan
-- ejecutar herramientas
-- observar resultados
-- validar artefactos
-- finalizar ejecuciones
+V2.1.B — Tool Safety
+STATUS: completada
 
-El runtime funciona sobre workspace real.
+Implementación finalizada:
 
-Directorio de ejecución:
+• hardened exec_shell
+• shell safety validation
+• workspace enforcement
+• timeout enforcement
+• output truncation
+• new unit tests
 
-~/fada/ai-developer/runs/
+TEST SUITE
 
-Eventos almacenados en:
-
-data/ai_developer.db
-
-## Arquitectura actual
-
-Componentes principales:
-
-RuntimeController
-
-GoalInterpreter  
-Planner  
-StepSelector  
-ToolSelector  
-PolicyGate  
-ToolExecutor  
-ObservationInterpreter  
-RunEvaluator
-
-### Tools disponibles
-
-list_directory  
-read_file  
-write_file  
-search_text  
-exec_shell
-
-### API disponible
-
-POST /sessions  
-POST /runs  
-GET /runs/{run_id}/events  
-GET /metrics/runs/{run_id}
-
-## Validación realizada
-
-Se ejecutó un run de prueba mediante API.
-
-Goal:
-
-Crear README.md en el workspace y validarlo
+pytest -q
 
 Resultado:
 
-Run completado correctamente.
+....x................
 
-Archivo generado:
+El xfail es esperado.
 
-runs/api_demo/README.md
+---
 
-Esto valida el ciclo completo del agente.
+COMPONENTES ESTABLES
 
-## Limitaciones actuales
+GoalInterpreter
+Run API
+Events API
+Metrics API
+RuntimeController
+Tool Executor
+Tool Registry
 
-El planner sigue siendo relativamente simple.
+Tools disponibles:
 
-No existe aún:
+list_directory
+read_file
+write_file
+search_text
+exec_shell (hardened)
 
-- planificación multi-archivo compleja
-- razonamiento iterativo profundo
-- aprendizaje de runs anteriores
+---
 
-Tampoco existen todavía:
+SIGUIENTE OBJETIVO SUGERIDO
 
-- tests automáticos
-- métricas agregadas
-- seguridad avanzada para exec_shell
+V2.1.C — Tool Contract Normalization
 
-## Estado del proyecto
+Posibles mejoras:
 
-El sistema se encuentra en:
+• estandarizar estados de ejecución
+• mejorar observabilidad de tools
+• preparar herramientas adicionales
+• mejorar planner para usar tools complejas
 
-V2 — Runtime funcional.
+---
 
+ESTADO GENERAL
+
+Runtime V2 estable
+API funcional
+Seguridad de tools implementada
+
+El sistema ya es apto para ejecución autónoma controlada en workspace sandbox.

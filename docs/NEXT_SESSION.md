@@ -1,71 +1,81 @@
-# AI-DEVELOPER — NEXT SESSION
+PROYECTO: AI-Developer
+FASE ACTUAL: V2.1 — Runtime Stabilization
+ÚLTIMA SUBFASE COMPLETADA: V2.1.B — Tool Safety
+FECHA: 2026-03-10
 
-FASE ACTUAL: V2 Runtime funcional  
-FECHA: 2026-03-09
+---
 
-## Objetivo de la siguiente sesión
+CONTEXTO
 
-Estabilizar el runtime mediante tests automáticos y mejorar la observabilidad.
+AI-Developer es un runtime para un agente autónomo capaz de ejecutar tareas de desarrollo dentro de un workspace sandbox.
 
-La siguiente sesión se centrará en **consolidación del sistema**, no en nuevas capacidades.
+El sistema incluye:
 
-## Prioridad 1 — Tests
+• FastAPI runtime
+• EventStore persistente
+• Workspace sandbox
+• Tool system
+• Observabilidad
 
-Introducir pytest para validar el comportamiento del agente.
+---
 
-Tests mínimos necesarios:
+ESTADO ACTUAL
 
-tests/test_goal_interpreter.py
+El runtime funciona correctamente.
 
-tests/test_runtime_orchestrator.py
+Tools disponibles:
 
-tests/test_api_runs.py
+list_directory
+read_file
+write_file
+search_text
+exec_shell
 
-tests/test_api_events.py
+La herramienta exec_shell ha sido endurecida mediante:
 
-tests/test_api_metrics.py
+• allowlist de comandos
+• bloqueo de operadores peligrosos
+• ejecución sin shell
+• restricción al workspace
+• timeout obligatorio
+• truncado de output
+
+---
+
+TEST SUITE
+
+pytest -q
+
+Resultado:
+
+....x................
+
+Todos los tests pasan.
+
+---
+
+OBJETIVO PROPUESTO PARA LA PRÓXIMA SESIÓN
+
+V2.1.C — Tool Contract Normalization
+
+Posibles tareas:
+
+1. formalizar estados de ejecución de tools
+2. mejorar observabilidad de tools
+3. reflejar blocked y timed_out en métricas
+4. revisar ToolExecutionResult
+5. preparar nuevas tools seguras
+
+---
+
+TAREA INICIAL
+
+Revisar:
+
+src/ai_developer/domain/models.py
+src/ai_developer/tools/executor.py
+src/ai_developer/runtime/controller.py
 
 Objetivo:
 
-Congelar el comportamiento actual del runtime.
-
-## Prioridad 2 — Observability
-
-Añadir métricas globales:
-
-- runs totales
-- runs completados
-- runs fallidos
-- tiempo medio de ejecución
-- número medio de steps
-- número medio de tool calls
-
-Nuevo endpoint sugerido:
-
-GET /metrics/system
-
-## Prioridad 3 — Seguridad
-
-Endurecer exec_shell.
-
-Medidas posibles:
-
-- whitelist de comandos
-- sandbox de ejecución
-- timeout obligatorio
-- límites de salida
-
-## Prioridad 4 — Planner
-
-Mejorar capacidad del planner para objetivos más complejos.
-
-Ejemplos:
-
-crear múltiples archivos  
-modificar archivos existentes  
-buscar y reemplazar código
-
-## Objetivo final de la fase
-
-Convertir el runtime actual en una base estable para evoluciones futuras del agente.
-
+verificar cómo se propagan los estados de ejecución de tools dentro del runtime.
