@@ -1,81 +1,78 @@
-PROYECTO: AI-Developer
-FASE ACTUAL: V2.1 — Runtime Stabilization
-ÚLTIMA SUBFASE COMPLETADA: V2.1.B — Tool Safety
-FECHA: 2026-03-10
+# AI-Developer — Next Session
 
----
+Fase actual:
 
-CONTEXTO
+Runtime V2
 
-AI-Developer es un runtime para un agente autónomo capaz de ejecutar tareas de desarrollo dentro de un workspace sandbox.
-
-El sistema incluye:
-
-• FastAPI runtime
-• EventStore persistente
-• Workspace sandbox
-• Tool system
-• Observabilidad
-
----
-
-ESTADO ACTUAL
-
-El runtime funciona correctamente.
-
-Tools disponibles:
-
-list_directory
-read_file
-write_file
-search_text
-exec_shell
-
-La herramienta exec_shell ha sido endurecida mediante:
-
-• allowlist de comandos
-• bloqueo de operadores peligrosos
-• ejecución sin shell
-• restricción al workspace
-• timeout obligatorio
-• truncado de output
-
----
-
-TEST SUITE
-
-pytest -q
-
-Resultado:
-
-....x................
-
-Todos los tests pasan.
-
----
-
-OBJETIVO PROPUESTO PARA LA PRÓXIMA SESIÓN
+Subfase completada:
 
 V2.1.C — Tool Contract Normalization
 
-Posibles tareas:
-
-1. formalizar estados de ejecución de tools
-2. mejorar observabilidad de tools
-3. reflejar blocked y timed_out en métricas
-4. revisar ToolExecutionResult
-5. preparar nuevas tools seguras
-
 ---
 
-TAREA INICIAL
+## Próximo objetivo
 
-Revisar:
-
-src/ai_developer/domain/models.py
-src/ai_developer/tools/executor.py
-src/ai_developer/runtime/controller.py
+V2.1.D — Observability Refinement
 
 Objetivo:
 
-verificar cómo se propagan los estados de ejecución de tools dentro del runtime.
+Mejorar visibilidad de ejecución del runtime.
+
+---
+
+## Trabajo propuesto
+
+1. Revisar métricas actuales
+
+Archivos clave:
+
+src/ai_developer/api/metrics.py  
+src/ai_developer/application/metrics_query_service.py
+
+---
+
+2. Añadir métricas por ToolExecutionStatus
+
+Contadores:
+
+tools_completed  
+tools_failed  
+tools_blocked  
+tools_timed_out
+
+---
+
+3. Exponer métricas en endpoints
+
+/metrics/runs/{run_id}
+
+/metrics/system
+
+---
+
+4. Añadir tests de métricas
+
+tests/integration/test_api_metrics_system.py
+
+---
+
+## Criterio de éxito
+
+Las métricas deben distinguir claramente:
+
+completed  
+failed  
+blocked  
+timed_out
+
+sin ambigüedad.
+
+---
+
+## Resultado esperado
+
+Mayor capacidad de diagnóstico del runtime.
+
+Esto prepara el sistema para:
+
+V2.2 — Runtime Decision Semantics

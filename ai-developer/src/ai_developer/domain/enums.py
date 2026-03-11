@@ -47,6 +47,15 @@ class ToolCallStatus(str, Enum):
     FAILED = "failed"
     CANCELLED = "cancelled"
     BLOCKED = "blocked"
+    TIMED_OUT = "timed_out"
+
+
+class ToolExecutionStatus(str, Enum):
+    COMPLETED = "completed"
+    FAILED = "failed"
+    BLOCKED = "blocked"
+    TIMED_OUT = "timed_out"
+    CANCELLED = "cancelled"
 
 
 class ObservationType(str, Enum):

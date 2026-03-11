@@ -14,6 +14,7 @@ from ai_developer.domain.enums import (
     StepStatus,
     StepType,
     ToolCallStatus,
+    ToolExecutionStatus,
     ToolSafetyLevel,
 )
 
@@ -149,7 +150,7 @@ class ToolExecutionRequest(BaseModel):
 
 
 class ToolExecutionResult(BaseModel):
-    status: str
+    status: ToolExecutionStatus
     tool_name: str
     started_at: datetime
     finished_at: datetime

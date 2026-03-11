@@ -1,74 +1,106 @@
-PROYECTO: AI-Developer
+# AI-Developer — Handoff
 
-FASE ACTUAL
-V2.1 — Runtime Stabilization
+Fecha: 2026-03-10
 
-SUBFASES
+Estado actual del proyecto:
 
-V2.1.A — Testing + Observability
-STATUS: completada
+Runtime V2 **estable**
 
-V2.1.B — Tool Safety
-STATUS: completada
+Subfases completadas:
 
-Implementación finalizada:
-
-• hardened exec_shell
-• shell safety validation
-• workspace enforcement
-• timeout enforcement
-• output truncation
-• new unit tests
-
-TEST SUITE
-
-pytest -q
-
-Resultado:
-
-....x................
-
-El xfail es esperado.
+V2.1.A Runtime Hardening  
+V2.1.B Tool Safety  
+V2.1.C Tool Contract Normalization
 
 ---
 
-COMPONENTES ESTABLES
+## Estado del sistema
 
-GoalInterpreter
-Run API
-Events API
-Metrics API
-RuntimeController
-Tool Executor
-Tool Registry
+Endpoints activos:
+
+POST /runs  
+GET /runs/{run_id}  
+GET /runs/{run_id}/events  
+GET /metrics/runs/{run_id}  
+GET /metrics/system
 
 Tools disponibles:
 
-list_directory
-read_file
-write_file
-search_text
-exec_shell (hardened)
+- list_directory
+- read_file
+- write_file
+- search_text
+- exec_shell
 
 ---
 
-SIGUIENTE OBJETIVO SUGERIDO
+## Cambios clave recientes
 
-V2.1.C — Tool Contract Normalization
+ToolExecutionResult ahora usa:
 
-Posibles mejoras:
+ToolExecutionStatus enum
 
-• estandarizar estados de ejecución
-• mejorar observabilidad de tools
-• preparar herramientas adicionales
-• mejorar planner para usar tools complejas
+Estados:
+
+completed  
+failed  
+blocked  
+timed_out  
+cancelled
+
+Esto permite distinguir correctamente:
+
+- errores técnicos
+- bloqueos de seguridad
+- timeouts
+
+El runtime y las observaciones ya respetan esta semántica.
 
 ---
 
-ESTADO GENERAL
+## Estado de tests
 
-Runtime V2 estable
-API funcional
-Seguridad de tools implementada
+Suite completa:
 
-El sistema ya es apto para ejecución autónoma controlada en workspace sandbox.
+PASS
+
+Existe un xfail esperado en runtime_orchestrator.
+
+---
+
+## Próxima fase sugerida
+
+### V2.1.D — Observability Refinement
+
+Objetivo:
+
+Mejorar métricas del runtime.
+
+Separar:
+
+completed  
+failed  
+blocked  
+timed_out
+
+en métricas expuestas por API.
+
+---
+
+## Estado general
+
+Runtime:
+
+estable
+
+API:
+
+estable
+
+Tool system:
+
+seguro
+
+Contrato de ejecución:
+
+normalizado

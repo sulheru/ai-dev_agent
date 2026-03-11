@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from importlib import import_module
 
+from ai_developer.domain.enums import ToolExecutionStatus
 from ai_developer.domain.models import ToolExecutionRequest, ToolExecutionResult
 from ai_developer.tools.shell_safety import ShellPolicyError
 
@@ -20,6 +21,15 @@ def _utc_now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def _normalize_result_status(raw_status: object) -> ToolExecutionStatus:
+    if isinstance(raw_status, ToolExecutionStatus):
+        return raw_status
+    try:
+        return ToolExecutionStatus(str(raw_status))
+    except ValueError:
+        return ToolExecutionStatus.COMPLETED
+
+
 class ToolExecutor:
     def execute(self, request: ToolExecutionRequest) -> ToolExecutionResult:
         started_at = _utc_now()
@@ -30,7 +40,7 @@ class ToolExecutor:
             output = module.run(request.workspace_root, request.input_payload)
             finished_at = _utc_now()
 
-            result_status = output.get("status", "completed")
+            result_status = _normalize_result_status(output.get("status", ToolExecutionStatus.COMPLETED.value))
 
             return ToolExecutionResult(
                 status=result_status,
@@ -46,7 +56,7 @@ class ToolExecutor:
             finished_at = _utc_now()
 
             return ToolExecutionResult(
-                status="blocked",
+                status=ToolExecutionStatus.BLOCKED,
                 tool_name=request.tool_name,
                 started_at=started_at,
                 finished_at=finished_at,
@@ -59,7 +69,7 @@ class ToolExecutor:
             finished_at = _utc_now()
 
             return ToolExecutionResult(
-                status="failed",
+                status=ToolExecutionStatus.FAILED,
                 tool_name=request.tool_name,
                 started_at=started_at,
                 finished_at=finished_at,

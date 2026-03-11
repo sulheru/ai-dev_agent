@@ -13,6 +13,7 @@ from ai_developer.domain.enums import (
     StepStatus,
     StepType,
     ToolCallStatus,
+    ToolExecutionStatus,
 )
 from ai_developer.domain.models import (
     ConversationMessage,
@@ -42,6 +43,36 @@ from ai_developer.tools.executor import ToolExecutor
 
 
 README_CONTENT = "# AI Developer V1\n\nREADME creado automáticamente por el runtime.\n"
+
+
+def _normalize_tool_execution_status(status: str | ToolExecutionStatus) -> ToolExecutionStatus:
+    if isinstance(status, ToolExecutionStatus):
+        return status
+    try:
+        return ToolExecutionStatus(status)
+    except ValueError:
+        return ToolExecutionStatus.FAILED
+
+
+def _tool_call_status_from_result(status: str | ToolExecutionStatus) -> ToolCallStatus:
+    normalized = _normalize_tool_execution_status(status)
+    mapping = {
+        ToolExecutionStatus.COMPLETED: ToolCallStatus.COMPLETED,
+        ToolExecutionStatus.BLOCKED: ToolCallStatus.BLOCKED,
+        ToolExecutionStatus.TIMED_OUT: ToolCallStatus.TIMED_OUT,
+        ToolExecutionStatus.CANCELLED: ToolCallStatus.CANCELLED,
+        ToolExecutionStatus.FAILED: ToolCallStatus.FAILED,
+    }
+    return mapping[normalized]
+
+
+def _failure_observation_type_from_result(status: str | ToolExecutionStatus) -> ObservationType:
+    normalized = _normalize_tool_execution_status(status)
+    if normalized == ToolExecutionStatus.BLOCKED:
+        return ObservationType.BLOCKING_ERROR
+    if normalized == ToolExecutionStatus.TIMED_OUT:
+        return ObservationType.RECOVERABLE_ERROR
+    return ObservationType.RECOVERABLE_ERROR
 
 
 class RuntimeController:
@@ -238,7 +269,7 @@ class RuntimeController:
             )
         )
 
-        tool_call1_status = ToolCallStatus.COMPLETED.value if result1.status == "completed" else ToolCallStatus.FAILED.value
+        tool_call1_status = _tool_call_status_from_result(result1.status).value
         self.tool_call_repo.update(
             tool_call_id=tool_call1.id,
             status=tool_call1_status,
@@ -273,7 +304,7 @@ class RuntimeController:
             )
             step1_status = StepStatus.COMPLETED.value
         else:
-            obs_type = ObservationType.BLOCKING_ERROR
+            obs_type = _failure_observation_type_from_result(result1.status)
             obs_text = f"list_directory falló: {result1.error_info}"
             step1_status = StepStatus.FAILED.value
 
@@ -417,7 +448,7 @@ class RuntimeController:
                 )
             )
 
-            tool_call2_status = ToolCallStatus.COMPLETED.value if result2.status == "completed" else ToolCallStatus.FAILED.value
+            tool_call2_status = _tool_call_status_from_result(result2.status).value
             self.tool_call_repo.update(
                 tool_call_id=tool_call2.id,
                 status=tool_call2_status,
@@ -451,7 +482,7 @@ class RuntimeController:
                 )
                 step2_status = StepStatus.COMPLETED.value
             else:
-                obs2_type = ObservationType.BLOCKING_ERROR
+                obs2_type = _failure_observation_type_from_result(result2.status)
                 obs2_text = f"write_file falló: {result2.error_info}"
                 step2_status = StepStatus.FAILED.value
 
@@ -591,7 +622,7 @@ class RuntimeController:
             )
         )
 
-        tool_call3_status = ToolCallStatus.COMPLETED.value if result3.status == "completed" else ToolCallStatus.FAILED.value
+        tool_call3_status = _tool_call_status_from_result(result3.status).value
         self.tool_call_repo.update(
             tool_call_id=tool_call3.id,
             status=tool_call3_status,
@@ -628,7 +659,7 @@ class RuntimeController:
                 obs3_text = "read_file: validación fallida; README.md no coincide con el contenido esperado"
                 step3_status = StepStatus.FAILED.value
         else:
-            obs3_type = ObservationType.BLOCKING_ERROR
+            obs3_type = _failure_observation_type_from_result(result3.status)
             obs3_text = f"read_file falló: {result3.error_info}"
             step3_status = StepStatus.FAILED.value
 
