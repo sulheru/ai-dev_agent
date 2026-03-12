@@ -57,14 +57,18 @@ tools_failed
 tools_blocked  
 tools_timed_out  
 
+Además, el sistema expone métricas de latencia de tools:
+
+tool_avg_duration_ms  
+tool_max_duration_ms  
+tool_min_duration_ms  
+
 Los errores agregados se calculan como:
 
 errors_total =
     tools_failed +
     tools_blocked +
     tools_timed_out
-
-Esto elimina la ambigüedad anterior donde todo se agrupaba como `errors_total`.
 
 ## Estado de arquitectura
 
@@ -80,21 +84,62 @@ La agregación de métricas ocurre en:
 
 app/state/memory_store.py
 
-y se expone vía:
+La exposición ocurre vía:
 
-app/application/metrics_query_service.py
+app/application/metrics_query_service.py  
+app/api/metrics.py
+
+La medición de duración ya existía en:
+
+app/tools/executor.py
+
+La propagación a eventos terminales ya estaba disponible en el runtime.
+
+## Subfase completada
+
+V2.1.E — Tool Latency Metrics
+
+Resultado de la subfase:
+
+- métricas de latencia por run implementadas
+- métricas de latencia globales implementadas
+- tests de integración actualizados y pasando
+- observabilidad de performance ya disponible en API
 
 ## Deuda técnica pendiente
 
 - `cancelled` aún no se expone en métricas
-- métricas de latencia de tools no implementadas
-- schema API de métricas aún usa `dict` en algunos endpoints
+- endpoints de métricas siguen tipados como `dict` en FastAPI
 - EventStore sigue siendo in-memory
+- todavía no hay desglose de métricas por nombre de tool
+- todavía no hay percentiles de latencia
 
 ## Estabilidad del runtime
 
 Alta.
 
+Tests verificados en esta sesión:
+
+- `tests/integration/test_api_metrics.py`
+- `tests/integration/test_api_metrics_system.py`
+- `pytest -q`
+
+Resultado:
+
 Todos los tests pasan.
 
-Runtime listo para evolucionar observabilidad.
+## Próxima evolución sugerida
+
+V2.1.F — Metrics by Tool Name
+
+Objetivo sugerido:
+
+Desglosar contadores y latencias por herramienta concreta:
+
+- read_file
+- write_file
+- list_directory
+- search_text
+- exec_shell
+
+Esto permitiría responder no solo cuánto tarda el runtime, sino qué tool concreta concentra fallos o degradación.

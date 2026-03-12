@@ -6,79 +6,102 @@ Runtime V2
 
 Subfase completada:
 
-V2.1.D — Observability Refinement
-
-## Próxima subfase
-
 V2.1.E — Tool Latency Metrics
+
+## Próxima subfase sugerida
+
+V2.1.F — Metrics by Tool Name
 
 ## Objetivo
 
-Añadir métricas de latencia de ejecución de tools.
+Añadir desglose de métricas por nombre de tool.
 
-El runtime debe ser capaz de medir cuánto tarda cada tool.
+El runtime ya sabe:
 
-## Métricas a introducir
+- cuántas tools se ejecutan
+- cuántas fallan
+- cuántas se bloquean
+- cuánto tardan en promedio
 
-Por run:
+La siguiente mejora es saber eso por herramienta concreta.
 
-tool_avg_duration_ms  
-tool_max_duration_ms  
-tool_min_duration_ms  
+## Métricas objetivo
 
-Por sistema:
+Por tool:
 
-tool_avg_duration_ms  
-tool_max_duration_ms  
+- calls_total
+- completed_total
+- failed_total
+- blocked_total
+- timed_out_total
+- avg_duration_ms
+- max_duration_ms
+- min_duration_ms
+
+Ejemplo conceptual:
+
+{
+  "read_file": {
+    "calls_total": 12,
+    "completed_total": 12,
+    "failed_total": 0,
+    "avg_duration_ms": 8,
+    "max_duration_ms": 15,
+    "min_duration_ms": 3
+  },
+  "write_file": {
+    "calls_total": 4,
+    "completed_total": 3,
+    "failed_total": 1,
+    "avg_duration_ms": 19,
+    "max_duration_ms": 44,
+    "min_duration_ms": 7
+  }
+}
 
 ## Cambios técnicos esperados
 
-1. Registrar duración de tool execution
+1. Confirmar el campo estable de nombre de tool en payload de eventos terminales
 
-Probablemente en:
+Eventos relevantes:
+- tool_call_completed
+- tool_call_failed
+- tool_call_blocked
+- tool_call_timeout
 
-runtime/event_emitter.py  
-o  
-tools/executor.py
-
-2. Extender eventos de tool execution
-
-Payload esperado:
-
-{
-  "tool": "read_file",
-  "duration_ms": 23,
-  "status": "completed"
-}
-
-3. Extender agregación en:
+2. Extender agregación en:
 
 app/state/memory_store.py
 
-4. Extender schema:
+3. Exponer desglose por tool en:
 
-MetricsRunResponse
+app/application/metrics_query_service.py
+app/api/metrics.py
 
-## Resultado esperado
+4. Decidir forma de exposición:
 
-El endpoint:
+Opción A:
+- añadir campo `tools_breakdown` en `/metrics/system`
+- añadir campo `tools_breakdown` en `/metrics/runs/{run_id}`
 
-GET /metrics/runs/{run_id}
-
-deberá devolver también:
-
-tool_avg_duration_ms  
-tool_max_duration_ms  
-tool_min_duration_ms  
-
-Esto permitirá detectar degradaciones de rendimiento del runtime.
+Opción B:
+- crear endpoint nuevo:
+  - `GET /metrics/runs/{run_id}/tools`
+  - `GET /metrics/system/tools`
 
 ## Criterio de éxito
 
 El runtime debe poder responder:
 
-- qué tools fallan
-- qué tools se bloquean
-- qué tools tardan demasiado
+- qué tool falla más
+- qué tool se bloquea más
+- qué tool tarda más
+- qué tool concentra más uso
 
-con métricas claras.
+## Nota de continuidad
+
+La subfase anterior ya quedó cerrada y verificada:
+
+V2.1.E — Tool Latency Metrics
+
+No reabrir esa parte salvo regresión.
