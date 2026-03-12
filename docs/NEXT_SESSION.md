@@ -1,78 +1,84 @@
-# AI-Developer — Next Session
+# AI-Developer — Próxima Sesión
 
-Fase actual:
+## Fase actual
 
 Runtime V2
 
 Subfase completada:
 
-V2.1.C — Tool Contract Normalization
-
----
-
-## Próximo objetivo
-
 V2.1.D — Observability Refinement
 
-Objetivo:
+## Próxima subfase
 
-Mejorar visibilidad de ejecución del runtime.
+V2.1.E — Tool Latency Metrics
 
----
+## Objetivo
 
-## Trabajo propuesto
+Añadir métricas de latencia de ejecución de tools.
 
-1. Revisar métricas actuales
+El runtime debe ser capaz de medir cuánto tarda cada tool.
 
-Archivos clave:
+## Métricas a introducir
 
-src/ai_developer/api/metrics.py  
-src/ai_developer/application/metrics_query_service.py
+Por run:
 
----
+tool_avg_duration_ms  
+tool_max_duration_ms  
+tool_min_duration_ms  
 
-2. Añadir métricas por ToolExecutionStatus
+Por sistema:
 
-Contadores:
+tool_avg_duration_ms  
+tool_max_duration_ms  
 
-tools_completed  
-tools_failed  
-tools_blocked  
-tools_timed_out
+## Cambios técnicos esperados
 
----
+1. Registrar duración de tool execution
 
-3. Exponer métricas en endpoints
+Probablemente en:
 
-/metrics/runs/{run_id}
+runtime/event_emitter.py  
+o  
+tools/executor.py
 
-/metrics/system
+2. Extender eventos de tool execution
 
----
+Payload esperado:
 
-4. Añadir tests de métricas
+{
+  "tool": "read_file",
+  "duration_ms": 23,
+  "status": "completed"
+}
 
-tests/integration/test_api_metrics_system.py
+3. Extender agregación en:
 
----
+app/state/memory_store.py
 
-## Criterio de éxito
+4. Extender schema:
 
-Las métricas deben distinguir claramente:
-
-completed  
-failed  
-blocked  
-timed_out
-
-sin ambigüedad.
-
----
+MetricsRunResponse
 
 ## Resultado esperado
 
-Mayor capacidad de diagnóstico del runtime.
+El endpoint:
 
-Esto prepara el sistema para:
+GET /metrics/runs/{run_id}
 
-V2.2 — Runtime Decision Semantics
+deberá devolver también:
+
+tool_avg_duration_ms  
+tool_max_duration_ms  
+tool_min_duration_ms  
+
+Esto permitirá detectar degradaciones de rendimiento del runtime.
+
+## Criterio de éxito
+
+El runtime debe poder responder:
+
+- qué tools fallan
+- qué tools se bloquean
+- qué tools tardan demasiado
+
+con métricas claras.

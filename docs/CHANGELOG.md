@@ -1,83 +1,42 @@
 # AI-Developer — Changelog
 
-## 2026-03-10 — V2.1.C Tool Contract Normalization
+## 2026-03-11
 
-Se completa la subfase **V2.1.C** del Runtime V2.
+### Runtime V2
 
-### Objetivo
+#### V2.1.C — Tool Contract Normalization
+- ToolExecutionResult usa ahora contrato cerrado `ToolExecutionStatus`.
+- Estados soportados:
+  - completed
+  - failed
+  - blocked
+  - timed_out
+  - cancelled
+- El runtime deja de degradar estados a `failed`.
+- ObservationInterpreter distingue:
+  - SUCCESS
+  - RECOVERABLE_ERROR
+  - BLOCKING_ERROR
 
-Normalizar el contrato de ejecución de tools y evitar ambigüedades entre:
+#### V2.1.D — Observability Refinement
+Mejora del sistema de métricas para distinguir estados reales de ejecución de tools.
 
-- errores técnicos
-- bloqueos de policy
-- timeouts
+Nuevos contadores expuestos en `/metrics`:
 
-### Cambios principales
+- tools_completed
+- tools_failed
+- tools_blocked
+- tools_timed_out
 
-#### Dominio
+Cambios técnicos:
 
-Se introduce el enum:
+- Extensión de `MetricsRunResponse`
+- Nueva agregación en `InMemoryStore.get_run_metrics`
+- Métricas globales agregadas desde runs
+- Tests de integración verificados
 
-ToolExecutionStatus
+Impacto:
 
-Estados soportados:
-
-- completed
-- failed
-- blocked
-- timed_out
-- cancelled
-
-ToolExecutionResult ahora usa un **contrato cerrado** en lugar de `str`.
-
-#### Runtime
-
-RuntimeController ahora mapea correctamente:
-
-ToolExecutionStatus → ToolCallStatus
-
-completed → completed  
-blocked → blocked  
-timed_out → timed_out  
-failed → failed
-
-El runtime ya no degrada estados a `failed`.
-
-#### Observability
-
-La interpretación de resultados de tools ahora distingue:
-
-completed → SUCCESS  
-blocked → BLOCKING_ERROR  
-timed_out → RECOVERABLE_ERROR  
-failed → RECOVERABLE_ERROR
-
-#### Executor
-
-ToolExecutor normaliza el estado devuelto por tools.
-
-Se preservan correctamente:
-
-blocked  
-failed  
-timed_out
-
-#### Persistencia
-
-EventStore ya guardaba el payload completo, por lo que **no fue necesario modificar la capa de persistencia**.
-
-### Tests añadidos
-
-tests/unit/test_tool_contract_normalization.py
-
-Cobertura:
-
-- contrato cerrado de ToolExecutionResult
-- soporte de timed_out
-- mapping correcto de observaciones
-
-### Resultado
-
-Suite completa de tests en verde.
-
-V2.1.C se considera **cerrada**.
+- Observabilidad real de ejecución de tools
+- Separación clara entre errores recuperables y bloqueantes
+- Base preparada para métricas de latencia en la siguiente subfase

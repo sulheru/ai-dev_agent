@@ -1,28 +1,30 @@
-# AI-Developer — Handoff
+# AI-Developer — Handoff Actual
 
-Fecha: 2026-03-10
+## Estado del proyecto
 
-Estado actual del proyecto:
+Runtime V2 estable.
 
-Runtime V2 **estable**
+Arquitectura funcional:
 
-Subfases completadas:
+Goal
+↓
+GoalInterpreter
+↓
+Planner
+↓
+RuntimeController
+↓
+Tool Execution
+↓
+EventEmitter
+↓
+EventStore
+↓
+Metrics
 
-V2.1.A Runtime Hardening  
-V2.1.B Tool Safety  
-V2.1.C Tool Contract Normalization
+Sistema probado mediante tests unitarios e integración.
 
----
-
-## Estado del sistema
-
-Endpoints activos:
-
-POST /runs  
-GET /runs/{run_id}  
-GET /runs/{run_id}/events  
-GET /metrics/runs/{run_id}  
-GET /metrics/system
+## Estado actual del runtime
 
 Tools disponibles:
 
@@ -32,75 +34,67 @@ Tools disponibles:
 - search_text
 - exec_shell
 
----
+Endpoints activos:
 
-## Cambios clave recientes
+POST /runs  
+GET /runs/{run_id}  
+GET /runs/{run_id}/events  
+GET /metrics/runs/{run_id}  
+GET /metrics/system  
 
-ToolExecutionResult ahora usa:
+Tests pasando:
 
-ToolExecutionStatus enum
+- unit tests
+- runtime tests
+- metrics API tests
 
-Estados:
+## Observabilidad actual
 
-completed  
-failed  
-blocked  
-timed_out  
-cancelled
+Las métricas ahora distinguen estados reales de tool execution:
 
-Esto permite distinguir correctamente:
+tools_completed  
+tools_failed  
+tools_blocked  
+tools_timed_out  
 
-- errores técnicos
-- bloqueos de seguridad
-- timeouts
+Los errores agregados se calculan como:
 
-El runtime y las observaciones ya respetan esta semántica.
+errors_total =
+    tools_failed +
+    tools_blocked +
+    tools_timed_out
 
----
+Esto elimina la ambigüedad anterior donde todo se agrupaba como `errors_total`.
 
-## Estado de tests
+## Estado de arquitectura
 
-Suite completa:
+Separación clara de capas:
 
-PASS
+API  
+Application Query Services  
+State Store  
+Runtime  
+Tools  
 
-Existe un xfail esperado en runtime_orchestrator.
+La agregación de métricas ocurre en:
 
----
+app/state/memory_store.py
 
-## Próxima fase sugerida
+y se expone vía:
 
-### V2.1.D — Observability Refinement
+app/application/metrics_query_service.py
 
-Objetivo:
+## Deuda técnica pendiente
 
-Mejorar métricas del runtime.
+- `cancelled` aún no se expone en métricas
+- métricas de latencia de tools no implementadas
+- schema API de métricas aún usa `dict` en algunos endpoints
+- EventStore sigue siendo in-memory
 
-Separar:
+## Estabilidad del runtime
 
-completed  
-failed  
-blocked  
-timed_out
+Alta.
 
-en métricas expuestas por API.
+Todos los tests pasan.
 
----
-
-## Estado general
-
-Runtime:
-
-estable
-
-API:
-
-estable
-
-Tool system:
-
-seguro
-
-Contrato de ejecución:
-
-normalizado
+Runtime listo para evolucionar observabilidad.
