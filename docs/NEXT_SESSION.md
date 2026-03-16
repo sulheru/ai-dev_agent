@@ -1,107 +1,125 @@
-# AI-Developer — Próxima Sesión
+PROYECTO: AI-Developer
 
-## Fase actual
-
+FASE ACTUAL
 Runtime V2
 
-Subfase completada:
-
-V2.1.E — Tool Latency Metrics
-
-## Próxima subfase sugerida
-
+SUBFASE COMPLETADA
 V2.1.F — Metrics by Tool Name
 
-## Objetivo
+---
 
-Añadir desglose de métricas por nombre de tool.
+CONTEXTO
 
-El runtime ya sabe:
+AI-Developer es un runtime para un agente autónomo que ejecuta tareas de desarrollo dentro de un workspace sandbox.
 
-- cuántas tools se ejecutan
-- cuántas fallan
-- cuántas se bloquean
-- cuánto tardan en promedio
+Arquitectura actual:
 
-La siguiente mejora es saber eso por herramienta concreta.
+Goal
+↓
+GoalInterpreter
+↓
+Planner
+↓
+RunOrchestrator
+↓
+Tool Execution
+↓
+EventEmitter
+↓
+EventStore
+↓
+MetricsQueryService
+↓
+API
 
-## Métricas objetivo
+---
 
-Por tool:
+ESTADO ACTUAL
 
-- calls_total
-- completed_total
-- failed_total
-- blocked_total
-- timed_out_total
-- avg_duration_ms
-- max_duration_ms
-- min_duration_ms
+El runtime es estable.
 
-Ejemplo conceptual:
+Observabilidad implementada.
+
+Métricas disponibles:
+
+Global metrics
+
+- runs_total
+- runs_completed
+- runs_failed
+
+Tool metrics
+
+- tool_calls_total
+- tools_completed
+- tools_failed
+- tools_blocked
+- tools_timed_out
+
+Latency metrics
+
+- tool_avg_duration_ms
+- tool_max_duration_ms
+- tool_min_duration_ms
+
+Tool-level metrics
+
+
+tools_breakdown
+
+
+Ejemplo:
+
 
 {
-  "read_file": {
-    "calls_total": 12,
-    "completed_total": 12,
-    "failed_total": 0,
-    "avg_duration_ms": 8,
-    "max_duration_ms": 15,
-    "min_duration_ms": 3
-  },
-  "write_file": {
-    "calls_total": 4,
-    "completed_total": 3,
-    "failed_total": 1,
-    "avg_duration_ms": 19,
-    "max_duration_ms": 44,
-    "min_duration_ms": 7
-  }
+"read_file": {
+"calls_total": 12,
+"completed_total": 12,
+"failed_total": 0,
+"blocked_total": 0,
+"timed_out_total": 0,
+"avg_duration_ms": 8,
+"max_duration_ms": 15,
+"min_duration_ms": 3
+}
 }
 
-## Cambios técnicos esperados
 
-1. Confirmar el campo estable de nombre de tool en payload de eventos terminales
+Policy-blocked tools now emit terminal event:
 
-Eventos relevantes:
-- tool_call_completed
-- tool_call_failed
-- tool_call_blocked
-- tool_call_timeout
 
-2. Extender agregación en:
+tool_call_blocked
 
-app/state/memory_store.py
 
-3. Exponer desglose por tool en:
+This ensures blocked tool calls are observable.
 
-app/application/metrics_query_service.py
-app/api/metrics.py
+---
 
-4. Decidir forma de exposición:
+OBJETIVO DE LA PRÓXIMA SESIÓN
 
-Opción A:
-- añadir campo `tools_breakdown` en `/metrics/system`
-- añadir campo `tools_breakdown` en `/metrics/runs/{run_id}`
+Improve runtime intelligence.
 
-Opción B:
-- crear endpoint nuevo:
-  - `GET /metrics/runs/{run_id}/tools`
-  - `GET /metrics/system/tools`
+Potential next step:
 
-## Criterio de éxito
+Runtime V2.2 — Execution Intelligence
 
-El runtime debe poder responder:
+Possible directions:
 
-- qué tool falla más
-- qué tool se bloquea más
-- qué tool tarda más
-- qué tool concentra más uso
+Tool usage ranking  
+Planner feedback from runtime metrics  
+Retry strategies for transient tool failures  
+Persistent event store for observability
 
-## Nota de continuidad
+---
 
-La subfase anterior ya quedó cerrada y verificada:
+CRITERIO DE ÉXITO
 
-V2.1.E — Tool Latency Metrics
+The runtime should begin using its own metrics to improve decision making.
 
-No reabrir esa parte salvo regresión.
+This moves the system from:
+
+Observable runtime
+
+to
+
+Self-improving runtime.

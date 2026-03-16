@@ -1,145 +1,199 @@
-# AI-Developer — Handoff Actual
+# AI-Developer — Current Handoff
 
-## Estado del proyecto
+Date: 2026-03-16
 
-Runtime V2 estable.
+Current phase:
 
-Arquitectura funcional:
+Runtime V2
 
-Goal
-↓
-GoalInterpreter
-↓
-Planner
-↓
-RuntimeController
-↓
-Tool Execution
-↓
-EventEmitter
-↓
-EventStore
-↓
-Metrics
-
-Sistema probado mediante tests unitarios e integración.
-
-## Estado actual del runtime
-
-Tools disponibles:
-
-- list_directory
-- read_file
-- write_file
-- search_text
-- exec_shell
-
-Endpoints activos:
-
-POST /runs  
-GET /runs/{run_id}  
-GET /runs/{run_id}/events  
-GET /metrics/runs/{run_id}  
-GET /metrics/system  
-
-Tests pasando:
-
-- unit tests
-- runtime tests
-- metrics API tests
-
-## Observabilidad actual
-
-Las métricas ahora distinguen estados reales de tool execution:
-
-tools_completed  
-tools_failed  
-tools_blocked  
-tools_timed_out  
-
-Además, el sistema expone métricas de latencia de tools:
-
-tool_avg_duration_ms  
-tool_max_duration_ms  
-tool_min_duration_ms  
-
-Los errores agregados se calculan como:
-
-errors_total =
-    tools_failed +
-    tools_blocked +
-    tools_timed_out
-
-## Estado de arquitectura
-
-Separación clara de capas:
-
-API  
-Application Query Services  
-State Store  
-Runtime  
-Tools  
-
-La agregación de métricas ocurre en:
-
-app/state/memory_store.py
-
-La exposición ocurre vía:
-
-app/application/metrics_query_service.py  
-app/api/metrics.py
-
-La medición de duración ya existía en:
-
-app/tools/executor.py
-
-La propagación a eventos terminales ya estaba disponible en el runtime.
-
-## Subfase completada
-
-V2.1.E — Tool Latency Metrics
-
-Resultado de la subfase:
-
-- métricas de latencia por run implementadas
-- métricas de latencia globales implementadas
-- tests de integración actualizados y pasando
-- observabilidad de performance ya disponible en API
-
-## Deuda técnica pendiente
-
-- `cancelled` aún no se expone en métricas
-- endpoints de métricas siguen tipados como `dict` en FastAPI
-- EventStore sigue siendo in-memory
-- todavía no hay desglose de métricas por nombre de tool
-- todavía no hay percentiles de latencia
-
-## Estabilidad del runtime
-
-Alta.
-
-Tests verificados en esta sesión:
-
-- `tests/integration/test_api_metrics.py`
-- `tests/integration/test_api_metrics_system.py`
-- `pytest -q`
-
-Resultado:
-
-Todos los tests pasan.
-
-## Próxima evolución sugerida
+Latest completed subphase:
 
 V2.1.F — Metrics by Tool Name
 
-Objetivo sugerido:
+---
 
-Desglosar contadores y latencias por herramienta concreta:
+# System Status
 
-- read_file
-- write_file
-- list_directory
-- search_text
-- exec_shell
+Runtime V2 is stable.
 
-Esto permitiría responder no solo cuánto tarda el runtime, sino qué tool concreta concentra fallos o degradación.
+Observability layer is implemented and functional.
+
+Metrics are computed from runtime events stored in the in-memory event store.
+
+Components involved:
+
+RunOrchestrator  
+EventEmitter  
+InMemoryStore  
+MetricsQueryService  
+Metrics API
+
+---
+
+# Observability Features
+
+The runtime currently exposes:
+
+Global metrics
+
+- runs_total
+- runs_completed
+- runs_failed
+- average_duration_ms
+
+Tool metrics
+
+- tool_calls_total
+- tools_completed
+- tools_failed
+- tools_blocked
+- tools_timed_out
+
+Latency metrics
+
+- tool_avg_duration_ms
+- tool_max_duration_ms
+- tool_min_duration_ms
+
+Tool-level metrics
+
+
+tools_breakdown
+
+
+Example:
+
+
+{
+"read_file": {
+"calls_total": 12,
+"completed_total": 12,
+"failed_total": 0,
+"blocked_total": 0,
+"timed_out_total": 0,
+"avg_duration_ms": 8,
+"max_duration_ms": 15,
+"min_duration_ms": 3
+}
+}
+
+
+---
+
+# Important Runtime Fix
+
+Policy-blocked tools now emit:
+
+
+tool_call_blocked
+
+
+This ensures blocked tools are included in metrics.
+
+---
+
+# Current Architecture
+
+Goal  
+↓  
+GoalInterpreter  
+↓  
+Planner  
+↓  
+RunOrchestrator  
+↓  
+Tool Execution  
+↓  
+EventEmitter  
+↓  
+EventStore  
+↓  
+MetricsQueryService  
+↓  
+API
+
+---
+
+# Key Files
+
+Runtime
+
+
+app/runtime/orchestrator.py
+
+
+Metrics Aggregation
+
+
+app/state/memory_store.py
+
+
+Metrics Query Layer
+
+
+app/application/metrics_query_service.py
+
+
+Metrics API
+
+
+app/api/metrics.py
+
+
+Schemas
+
+
+app/schemas/api_responses.py
+
+
+---
+
+# Testing Status
+
+All tests passing.
+
+Unit tests:
+
+- tool contract normalization
+- shell safety
+- execution policies
+- metrics aggregation
+
+Integration tests:
+
+- run metrics endpoint
+- system metrics endpoint
+
+---
+
+# Runtime Maturity
+
+Runtime V2 now provides:
+
+- deterministic execution loop
+- tool policy enforcement
+- structured runtime events
+- metrics observability
+
+Remaining future improvements:
+
+- planner intelligence
+- replanning heuristics
+- persistent event store
+- run replay
+- workspace safety improvements
+
+---
+
+# Next Logical Step
+
+Recommended direction:
+
+Runtime intelligence improvements.
+
+Possible subphases:
+
+V2.2.A — Tool Usage Ranking  
+V2.2.B — Planner Feedback from Metrics  
+V2.2.C — Automatic Retry Strategies  
+V2.2.D — Persistent Event Store
