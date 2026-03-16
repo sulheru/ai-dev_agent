@@ -4,6 +4,14 @@ from datetime import UTC, datetime
 from typing import Any
 
 
+TERMINAL_TOOL_EVENT_TO_STATUS_FIELD = {
+    "tool_call_completed": "completed_total",
+    "tool_call_failed": "failed_total",
+    "tool_call_blocked": "blocked_total",
+    "tool_call_timeout": "timed_out_total",
+}
+
+
 class InMemoryStore:
     """
     Store temporal en memoria para la V2 temprana.
@@ -73,18 +81,46 @@ class InMemoryStore:
             return None
 
         events = self.list_events_for_run(run_id)
-        replans_total = sum(1 for event in events if event["event_type"] == "replanning_completed")
-        errors_total = sum(
-            1
-            for event in events
-            if event["event_type"] in {"tool_call_failed", "tool_call_timeout", "run_failed"}
+
+        replans_total = sum(
+            1 for event in events if event["event_type"] == "replanning_completed"
         )
+
+        tools_completed = sum(
+            1 for event in events if event["event_type"] == "tool_call_completed"
+        )
+        tools_failed = sum(
+            1 for event in events if event["event_type"] == "tool_call_failed"
+        )
+        tools_blocked = sum(
+            1 for event in events if event["event_type"] == "tool_call_blocked"
+        )
+        tools_timed_out = sum(
+            1 for event in events if event["event_type"] == "tool_call_timeout"
+        )
+
+        tool_durations = self._collect_tool_durations(events)
+        tool_avg_duration_ms = int(sum(tool_durations) / len(tool_durations)) if tool_durations else 0
+        tool_max_duration_ms = max(tool_durations) if tool_durations else 0
+        tool_min_duration_ms = min(tool_durations) if tool_durations else 0
+
+        tools_breakdown = self._collect_tool_breakdown(events)
+
+        errors_total = tools_failed + tools_blocked + tools_timed_out
 
         return {
             "run_id": run_id,
             "duration_ms": run.get("duration_ms"),
             "steps_total": run.get("steps_total", 0),
             "tool_calls_total": run.get("tool_calls_total", 0),
+            "tools_completed": tools_completed,
+            "tools_failed": tools_failed,
+            "tools_blocked": tools_blocked,
+            "tools_timed_out": tools_timed_out,
+            "tool_avg_duration_ms": tool_avg_duration_ms,
+            "tool_max_duration_ms": tool_max_duration_ms,
+            "tool_min_duration_ms": tool_min_duration_ms,
+            "tools_breakdown": tools_breakdown,
             "replans_total": replans_total,
             "errors_total": errors_total,
             "final_status": run.get("status", "unknown"),
@@ -101,12 +137,121 @@ class InMemoryStore:
         if durations:
             avg_duration = int(sum(durations) / len(durations))
 
+        tool_calls_total = 0
+        tools_completed = 0
+        tools_failed = 0
+        tools_blocked = 0
+        tools_timed_out = 0
+        errors_total = 0
+        replans_total = 0
+
+        all_events = self.list_events()
+        all_tool_durations = self._collect_tool_durations(all_events)
+        tools_breakdown = self._collect_tool_breakdown(all_events)
+
+        for run in runs:
+            run_metrics = self.get_run_metrics(run["run_id"])
+            if run_metrics is None:
+                continue
+
+            tool_calls_total += run_metrics.get("tool_calls_total", 0)
+            tools_completed += run_metrics.get("tools_completed", 0)
+            tools_failed += run_metrics.get("tools_failed", 0)
+            tools_blocked += run_metrics.get("tools_blocked", 0)
+            tools_timed_out += run_metrics.get("tools_timed_out", 0)
+            errors_total += run_metrics.get("errors_total", 0)
+            replans_total += run_metrics.get("replans_total", 0)
+
+        tool_avg_duration_ms = int(sum(all_tool_durations) / len(all_tool_durations)) if all_tool_durations else 0
+        tool_max_duration_ms = max(all_tool_durations) if all_tool_durations else 0
+        tool_min_duration_ms = min(all_tool_durations) if all_tool_durations else 0
+
         return {
             "runs_total": total_runs,
             "runs_completed": completed_runs,
             "runs_failed": failed_runs,
             "average_duration_ms": avg_duration,
+            "tool_calls_total": tool_calls_total,
+            "tools_completed": tools_completed,
+            "tools_failed": tools_failed,
+            "tools_blocked": tools_blocked,
+            "tools_timed_out": tools_timed_out,
+            "tool_avg_duration_ms": tool_avg_duration_ms,
+            "tool_max_duration_ms": tool_max_duration_ms,
+            "tool_min_duration_ms": tool_min_duration_ms,
+            "tools_breakdown": tools_breakdown,
+            "errors_total": errors_total,
+            "replans_total": replans_total,
         }
+
+    def _collect_tool_durations(self, events: list[dict[str, Any]]) -> list[int]:
+        terminal_event_types = set(TERMINAL_TOOL_EVENT_TO_STATUS_FIELD.keys())
+
+        durations: list[int] = []
+
+        for event in events:
+            if event.get("event_type") not in terminal_event_types:
+                continue
+
+            payload = event.get("payload") or {}
+            duration_ms = payload.get("duration_ms")
+
+            if isinstance(duration_ms, int) and duration_ms >= 0:
+                durations.append(duration_ms)
+
+        return durations
+
+    def _collect_tool_breakdown(self, events: list[dict[str, Any]]) -> dict[str, dict[str, int]]:
+        breakdown: dict[str, dict[str, int]] = {}
+
+        for event in events:
+            event_type = event.get("event_type")
+            metric_field = TERMINAL_TOOL_EVENT_TO_STATUS_FIELD.get(event_type)
+            if metric_field is None:
+                continue
+
+            payload = event.get("payload") or {}
+            tool_name = payload.get("tool_name")
+            if not isinstance(tool_name, str) or not tool_name:
+                continue
+
+            bucket = breakdown.setdefault(
+                tool_name,
+                {
+                    "calls_total": 0,
+                    "completed_total": 0,
+                    "failed_total": 0,
+                    "blocked_total": 0,
+                    "timed_out_total": 0,
+                    "avg_duration_ms": 0,
+                    "max_duration_ms": 0,
+                    "min_duration_ms": 0,
+                    "_duration_sum_ms": 0,
+                    "_duration_count": 0,
+                },
+            )
+
+            bucket["calls_total"] += 1
+            bucket[metric_field] += 1
+
+            duration_ms = payload.get("duration_ms")
+            if isinstance(duration_ms, int) and duration_ms >= 0:
+                bucket["_duration_sum_ms"] += duration_ms
+                bucket["_duration_count"] += 1
+
+                if bucket["_duration_count"] == 1:
+                    bucket["max_duration_ms"] = duration_ms
+                    bucket["min_duration_ms"] = duration_ms
+                else:
+                    bucket["max_duration_ms"] = max(bucket["max_duration_ms"], duration_ms)
+                    bucket["min_duration_ms"] = min(bucket["min_duration_ms"], duration_ms)
+
+        for bucket in breakdown.values():
+            duration_count = bucket.pop("_duration_count")
+            duration_sum = bucket.pop("_duration_sum_ms")
+            bucket["avg_duration_ms"] = int(duration_sum / duration_count) if duration_count else 0
+
+        return breakdown
 
 
 store = InMemoryStore()

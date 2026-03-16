@@ -3,19 +3,20 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException
 
 from app.application import MetricsQueryService, RunQueryService
+from app.schemas.api_responses import MetricsRunApiResponse, MetricsSystemResponse
 
 router = APIRouter(tags=["metrics"])
 
 
-@router.get("/metrics/system", response_model=dict)
-@router.get("/metrics/runs", response_model=dict)
-def get_global_metrics() -> dict:
+@router.get("/metrics/system", response_model=MetricsSystemResponse)
+@router.get("/metrics/runs", response_model=MetricsSystemResponse)
+def get_global_metrics() -> MetricsSystemResponse:
     service = MetricsQueryService()
     return service.get_global_metrics()
 
 
-@router.get("/metrics/runs/{run_id}", response_model=dict)
-def get_run_metrics(run_id: str) -> dict:
+@router.get("/metrics/runs/{run_id}", response_model=MetricsRunApiResponse)
+def get_run_metrics(run_id: str) -> MetricsRunApiResponse:
     run_service = RunQueryService()
     run = run_service.get_run(run_id)
     if run is None:
@@ -41,8 +42,7 @@ def get_run_metrics(run_id: str) -> dict:
     elif hasattr(run, "status"):
         run_status = run.status
 
-    return {
-        "run_id": run_id,
-        "run_status": run_status,
+    return MetricsRunApiResponse(
+        run_status=run_status,
         **metrics_payload,
-    }
+    )

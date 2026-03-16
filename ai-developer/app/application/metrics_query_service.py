@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from app.schemas.api_responses import MetricsRunResponse
+from app.schemas.api_responses import MetricsRunResponse, MetricsSystemResponse
 from app.state.memory_store import store
 
 
@@ -11,5 +11,6 @@ class MetricsQueryService:
             return None
         return MetricsRunResponse(**metrics)
 
-    def get_global_metrics(self) -> dict:
-        return store.get_global_metrics()
+    def get_global_metrics(self) -> MetricsSystemResponse:
+        metrics = store.get_global_metrics()
+        return MetricsSystemResponse(**metrics)

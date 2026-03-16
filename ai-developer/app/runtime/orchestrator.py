@@ -148,6 +148,8 @@ class RunOrchestrator:
 
             policy = self.policy_gate.check(tool_plan, context)
             if not policy.allowed:
+                state.tool_calls_executed += 1
+
                 self._emit(
                     state,
                     evt.POLICY_CHECK_BLOCKED,
@@ -156,6 +158,22 @@ class RunOrchestrator:
                         "tool_name": tool_plan.tool_name,
                         "reason": policy.reason,
                         "restrictions": policy.restrictions,
+                    },
+                    step_id=step_id,
+                )
+                self._emit(
+                    state,
+                    evt.TOOL_CALL_BLOCKED,
+                    {
+                        "step_id": step_id,
+                        "tool_name": tool_plan.tool_name,
+                        "status": "blocked",
+                        "duration_ms": None,
+                        "error_code": "policy_blocked",
+                        "error_message": policy.reason,
+                        "payload": {
+                            "restrictions": policy.restrictions,
+                        },
                     },
                     step_id=step_id,
                 )
